@@ -13,10 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { list: "${{ steps.l.outputs.list }}" }
     steps:
-      - env: { TAG: "${{ inputs.tag }}" }
+      - env: { TAG: "${{ inputs.tag }}", SYSTEMS: "${{ inputs.systems }}" }
         run: |
           mkdir f && cd f
-          for n in Folio-Setup.exe Folio-linux-x86_64.tar.xz; do curl -sSfLO "https://github.com/folio-browser/desktop/releases/download/$TAG/$n"; done; sha256sum *
+          L=""; case "$SYSTEMS" in *windows*) L="Folio-Setup.exe";; esac; case "$SYSTEMS" in *ubuntu*) L="$L Folio-linux-x86_64.tar.xz";; esac
+          for n in $L; do curl -sSfLO "https://github.com/folio-browser/desktop/releases/download/$TAG/$n"; done; sha256sum *
       - uses: actions/upload-artifact@v4
         with: { name: folio, path: f, compression-level: 0, retention-days: 1 }
       - id: l
