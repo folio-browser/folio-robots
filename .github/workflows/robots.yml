@@ -4,6 +4,7 @@ on:
     inputs:
       tag: { description: "Folio release to test", default: "v0.5.3b" }
       size: { description: "trial (2 robots) or army (20)", default: "army" }
+      source: { description: "Repo that has the release", default: "folio-browser/desktop" }
       systems: { description: "ubuntu-latest windows-latest", default: "ubuntu-latest windows-latest" }
 permissions: { contents: read }
 concurrency: { group: robots, cancel-in-progress: false }
@@ -13,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { list: "${{ steps.l.outputs.list }}" }
     steps:
-      - env: { TAG: "${{ inputs.tag }}", SYSTEMS: "${{ inputs.systems }}" }
+      - env: { TAG: "${{ inputs.tag }}", SOURCE: "${{ inputs.source }}", SYSTEMS: "${{ inputs.systems }}" }
         run: |
           mkdir f && cd f
           L=""; case "$SYSTEMS" in *windows*) L="Folio-Setup.exe";; esac; case "$SYSTEMS" in *ubuntu*) L="$L Folio-linux-x86_64.tar.xz";; esac
-          for n in $L; do curl -sSfLO "https://github.com/folio-browser/desktop/releases/download/$TAG/$n"; done; sha256sum *
+          for n in $L; do curl -sSfLO "https://github.com/$SOURCE/releases/download/$TAG/$n"; done; sha256sum *
       - uses: actions/upload-artifact@v4
         with: { name: folio, path: f, compression-level: 0, retention-days: 1 }
       - id: l
@@ -46,7 +47,8 @@ jobs:
       - if: runner.os == 'Linux'
         env: { JOB: "${{ matrix.job }}" }
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libxt6t64 >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libxt6t64 pulseaudio >/dev/null
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=robot; pactl set-default-sink robot
           tar -xJf dl/Folio-linux-x86_64.tar.xz
           FOLIO=$PWD/folio/firefox xvfb-run -a -s "-screen 0 1440x900x24" python3 robot.py $JOB
       - if: runner.os == 'Windows'

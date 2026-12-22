@@ -39,9 +39,9 @@ for (let i = 0; i < names.length && Date.now() - t0 < 240000; i++) {
   const before = { p: prefs(), d: dom(d), n: g.tabs.length, w: [...Services.wm.getEnumerator(null)].length, a: w.__robot.asked.length, l: await look() };
   const k = kind(e);
   try {
-    if (k === "input-range") { const v = +e.value, mid = (+e.min + +e.max) / 2; e.value = v > mid ? e.min : e.max; for (const n of ["input", "change"]) e.dispatchEvent(new e.ownerGlobal.Event(n, { bubbles: true })); }
-    else if (k === "select") { if (e.options.length < 2) continue; e.selectedIndex = (e.selectedIndex + 1) % e.options.length; for (const n of ["input", "change"]) e.dispatchEvent(new e.ownerGlobal.Event(n, { bubbles: true })); }
-    else if (k.startsWith("input-t")) { e.focus(); e.value = "robot"; for (const n of ["input", "change"]) e.dispatchEvent(new e.ownerGlobal.Event(n, { bubbles: true })); e.blur(); }
+    if (k === "input-range") { const v = +e.value, mid = (+e.min + +e.max) / 2; e.value = v > mid ? e.min : e.max; for (const n of ["input", "change"]) e.dispatchEvent(new (e.ownerDocument.defaultView.Event)(n, { bubbles: true })); }
+    else if (k === "select") { if (e.options.length < 2) continue; e.selectedIndex = (e.selectedIndex + 1) % e.options.length; for (const n of ["input", "change"]) e.dispatchEvent(new (e.ownerDocument.defaultView.Event)(n, { bubbles: true })); }
+    else if (k.startsWith("input-t")) { e.focus(); e.value = "robot"; for (const n of ["input", "change"]) e.dispatchEvent(new (e.ownerDocument.defaultView.Event)(n, { bubbles: true })); e.blur(); }
     else e.click();
   } catch (x) { out.errors.push(name + ": " + String(x).slice(0, 200)); }
   await sleep(650); out.pressed++;
