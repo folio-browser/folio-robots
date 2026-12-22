@@ -1,4 +1,6 @@
 name: robots
+# The stats collector reads the source repo from this title.
+run-name: "robots ${{ inputs.tag }} from ${{ inputs.source }}"
 on:
   workflow_dispatch:
     inputs:
