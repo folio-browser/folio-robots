@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.abspath("out"); os.makedirs(OUT, exist_ok=True)
 WIN = platform.system() == "Windows"; EXE = os.environ["FOLIO"]; PROF = os.path.abspath("profile"); PORT = 2828
 PREFS = {"folio.welcome.completed": True, "app.update.enabled": False, "app.update.auto": False, "folio.updates.check": False, "folio.mods.url": "http://127.0.0.1:9/", "alerts.useSystemBackend": False,
-         "browser.shell.checkDefaultBrowser": False, "browser.warnOnQuit": False, "browser.tabs.warnOnClose": False, "browser.startup.page": 3, "browser.sessionstore.interval": 1500, "folio.newtab.cards": '{"phone":"done","discord":"done","kofi":"done"}',
+         "browser.shell.checkDefaultBrowser": False, "browser.warnOnQuit": False, "browser.tabs.warnOnClose": False, "browser.startup.page": 3, "folio.newtab.cards": '{"phone":"done","discord":"done","kofi":"done"}',
          # nothing may leave the computer: every address except this one goes to a closed door
          "network.proxy.type": 1, "network.proxy.http": "127.0.0.1", "network.proxy.http_port": 9, "network.proxy.ssl": "127.0.0.1", "network.proxy.ssl_port": 9, "network.proxy.no_proxies_on": "127.0.0.1", "network.proxy.allow_hijacking_localhost": False}
 class Page(BaseHTTPRequestHandler):
@@ -78,6 +78,7 @@ def main():
                 r = m.js(load("tabs.js", SEED=seed * 1000 + round_, SECONDS=min(left, 100))); left -= 100; round_ += 1
                 r = json.loads(r) if r.startswith("{") else {"robot_error": r}; m.shot(f"tabs-{round_}")
                 if "tabs" in r and round_ % 2 == 0:   # every second round: pull the plug, open again, count the tabs
+                    r['save_every_ms'] = m.js("return Services.prefs.getIntPref('browser.sessionstore.interval')"); time.sleep(40)  # Folio saves every 30 s: a person's tabs have settled by then
                     before = sorted(map(tuple, r["tabs"])); kill(); m = start(); time.sleep(6)
                     after = json.loads(m.js("const w=Services.wm.getMostRecentWindow('navigator:browser'),S=w.FolioSidebar;const T=S.liveTabs().filter(t=>/8099/.test(w.SessionStore.getTabState(t)));const st=w.__tabs={n:%d,want:new Map(),closed:0};for(const t of T){const n=+w.SessionStore.getTabState(t).match(/8099\\/p\\/(\\d+)/)[1];t._robot=n;st.want.set(n,S.tabSpace(t));}return JSON.stringify(T.map(t=>['http://127.0.0.1:8099/p/'+t._robot,S.tabSpace(t),S.tabFolder(t)]))" % (r["opened"] + 1)))
                     after = sorted(map(tuple, after)); num = lambda L: {x[0]: x[1:] for x in L if "8099" in x[0]}; b, c = num(before), num(after)
