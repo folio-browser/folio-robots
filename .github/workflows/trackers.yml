@@ -1,0 +1,21 @@
+name: trackers
+run-name: "trackers ${{ inputs.tag }}"
+on:
+  workflow_dispatch:
+    inputs: { tag: { description: "Folio release to test", default: "v0.5.3b" } }
+permissions: { contents: read }
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { browser: [folio, firefox] } }
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - env: { TAG: "${{ inputs.tag }}", B: "${{ matrix.browser }}" }
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libxt6t64 >/dev/null
+          if [ "$B" = folio ]; then curl -sSfL -o b.tar.xz "https://github.com/folio-browser/desktop/releases/download/$TAG/Folio-linux-x86_64.tar.xz"; else curl -sSfL -o b.tar.xz "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"; fi
+          tar -xJf b.tar.xz; FOLIO=$PWD/$B/firefox xvfb-run -a -s "-screen 0 1440x900x24" python3 trackers.py $B
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "trackers-${{ matrix.browser }}", path: out, retention-days: 14 }
