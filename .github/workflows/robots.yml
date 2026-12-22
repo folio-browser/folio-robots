@@ -1,0 +1,59 @@
+name: robots
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Folio release to test", default: "v0.5.3b" }
+      size: { description: "trial (2 robots) or army (20)", default: "army" }
+permissions: { contents: read }
+concurrency: { group: robots, cancel-in-progress: false }
+jobs:
+  # One download per system, shared by every robot.
+  folio:
+    runs-on: ubuntu-latest
+    outputs: { list: "${{ steps.l.outputs.list }}" }
+    steps:
+      - env: { TAG: "${{ inputs.tag }}" }
+        run: |
+          mkdir f && cd f
+          for n in Folio-Setup.exe Folio-linux-x86_64.tar.xz; do curl -sSfLO "https://github.com/folio-browser/desktop/releases/download/$TAG/$n"; done; sha256sum *
+      - uses: actions/upload-artifact@v4
+        with: { name: folio, path: f, compression-level: 0, retention-days: 1 }
+      - id: l
+        env: { SIZE: "${{ inputs.size }}" }
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'P'
+          import json, os
+          panes = ["looks", "tabs,community,mods", "keys,sounds,perf", "ai,sync,search,downloads", "privacy,passwords,tabsbrowsing,access,languages,perms,about,ext"]
+          jobs = [f"settings {p}" for p in panes] + [f"tabs {s} 900" for s in range(1, 6)]
+          if os.environ["SIZE"] == "trial": jobs = ["settings community,access", "tabs 1 200"]
+          both = [{"os": o, "job": j, "n": i} for o in ("ubuntu-latest", "windows-latest") for i, j in enumerate(jobs)]
+          if os.environ["SIZE"] == "trial": both = [both[0], both[3]]
+          print("list=" + json.dumps(both))
+          P
+  robot:
+    needs: folio
+    strategy: { fail-fast: false, matrix: { include: "${{ fromJSON(needs.folio.outputs.list) }}" } }
+    name: "${{ matrix.os }} ${{ matrix.job }}"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: folio, path: dl }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: runner.os == 'Linux'
+        env: { JOB: "${{ matrix.job }}" }
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libxt6t64 >/dev/null
+          tar -xJf dl/Folio-linux-x86_64.tar.xz
+          FOLIO=$PWD/folio/firefox xvfb-run -a -s "-screen 0 1440x900x24" python3 robot.py $JOB
+      - if: runner.os == 'Windows'
+        env: { JOB: "${{ matrix.job }}" }
+        run: |
+          Start-Process dl\Folio-Setup.exe -ArgumentList '/S' -Wait
+          $env:FOLIO = "C:\Program Files\Folio\folio.exe"
+          python robot.py @($env:JOB -split ' ')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "report-${{ matrix.os }}-${{ matrix.n }}", path: out, retention-days: 14 }

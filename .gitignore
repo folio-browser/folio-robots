@@ -1,0 +1,5 @@
+out/
+profile/
+xdg/
+__pycache__/
+CLAUDE.local.md
