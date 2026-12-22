@@ -1,0 +1,18 @@
+name: opens
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Release to test", default: "v0.5.3b" }
+      source: { description: "Repo that has the release", default: "folio-browser/desktop" }
+permissions: { contents: read }
+jobs:
+  opens:
+    strategy: { fail-fast: false, matrix: { image: ["debian:12", "debian:13", "fedora:latest", "ubuntu:22.04", "ubuntu:24.04", "linuxmint/mint22-amd64", "opensuse/tumbleweed"] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - env: { TAG: "${{ inputs.tag }}", SOURCE: "${{ inputs.source }}", IMAGE: "${{ matrix.image }}" }
+        run: |
+          curl -sSfLO "https://github.com/$SOURCE/releases/download/$TAG/Folio-linux-x86_64.tar.xz"
+          docker run --rm --shm-size=1g -v "$PWD:/w" -w /w "$IMAGE" bash opens.sh
