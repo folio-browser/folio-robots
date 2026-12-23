@@ -7,7 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   opens:
-    strategy: { fail-fast: false, matrix: { image: ["debian:12", "debian:13", "fedora:latest", "ubuntu:22.04", "ubuntu:24.04", "linuxmint/mint22-amd64", "opensuse/tumbleweed"] } }
+    strategy: { fail-fast: false, matrix: { image: ["debian:12", "debian:13", "fedora:latest", "ubuntu:22.04", "ubuntu:24.04", "linuxmintd/mint22-amd64", "opensuse/tumbleweed"] } }
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
